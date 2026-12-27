@@ -14,6 +14,7 @@ from app.models import Playback, Room, VersionConflict
 from app.services.rooms import RoomService
 from app.storage.mongo import MongoRoomStore
 from app.realtime.changes import push_room_changes
+from tests.fakes import FakeCatalogue
 
 MONGO_URL = os.environ.get("TEST_MONGO_URL", "mongodb://localhost:27017/?directConnection=true")
 TEST_DB = "listen_together_test"  # a separate database, so tests never touch real rooms
@@ -97,7 +98,7 @@ class AnotherBackendSavesFirst(MongoRoomStore):
 
 def test_no_song_is_lost_when_two_backends_add_at_once(store):
     store.save(Room(code="ABC123", host="elzem"))
-    service = RoomService(AnotherBackendSavesFirst(MONGO_URL, database=TEST_DB))
+    service = RoomService(AnotherBackendSavesFirst(MONGO_URL, database=TEST_DB), FakeCatalogue())
 
     service.add_to_queue("ABC123", "1")   # conflicts once, then retries on the fresh room
 
@@ -106,8 +107,8 @@ def test_no_song_is_lost_when_two_backends_add_at_once(store):
 
 def test_two_backends_share_the_same_rooms(store):
     # Two services with their own store objects = two backend instances (or a restart)
-    backend_a = RoomService(store)
-    backend_b = RoomService(MongoRoomStore(MONGO_URL, database=TEST_DB))
+    backend_a = RoomService(store, FakeCatalogue())
+    backend_b = RoomService(MongoRoomStore(MONGO_URL, database=TEST_DB), FakeCatalogue())
 
     room = backend_a.create_room("elzem")
     backend_b.join_room(room.code, "marco")

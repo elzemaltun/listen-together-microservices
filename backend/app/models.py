@@ -7,14 +7,6 @@ class VersionConflict(Exception):
     """Raised by a store when someone else saved the room after we read it."""
 
 @dataclass
-class Track:
-    id: str
-    title: str
-    artist: str
-    duration: int # in seconds
-    file_path: str
-
-@dataclass
 class Playback:
     track_id: str | None = None
     is_playing: bool = False

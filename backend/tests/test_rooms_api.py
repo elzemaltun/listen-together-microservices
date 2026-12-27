@@ -2,15 +2,19 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from pathlib import Path
 
 from app.main import create_app
-from app.storage.catalogue import get_tracks
+from tests.fakes import FakeCatalogue
 
 
 @pytest.fixture
-def client() -> TestClient:
-    return TestClient(create_app())
+def catalogue() -> FakeCatalogue:
+    return FakeCatalogue()
+
+
+@pytest.fixture
+def client(catalogue) -> TestClient:
+    return TestClient(create_app(catalogue))
 
 
 def test_create_room(client):
@@ -116,6 +120,16 @@ def test_vote_skip(client):
     assert response.json()["playback"]["track_id"] is None  # track skipped
 
 
-def test_every_catalogue_file_exists():
-    for track in get_tracks():
-        assert Path(track.file_path).exists(), f"missing file: {track.file_path}"
+def test_room_still_works_when_catalogue_is_down(client, catalogue):
+    code = client.post("/rooms", json={"username": "elzem"}).json()["code"]
+    client.post(f"/rooms/{code}/queue", json={"track_id": "2"})
+    catalogue.is_down = True
+
+    response = client.post(f"/rooms/{code}/queue", json={"track_id": "3"})
+    assert response.status_code == 503
+    assert response.json()["detail"] == "The catalogue is not available"
+
+    assert client.post(f"/rooms/{code}/join", json={"username": "marco"}).status_code == 200
+    assert client.post(f"/rooms/{code}/play").status_code == 200
+    assert client.post(f"/rooms/{code}/pause").status_code == 200
+    assert client.post(f"/rooms/{code}/vote-skip", json={"username": "marco"}).status_code == 200

@@ -5,9 +5,9 @@ import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 
-from app.api import rooms, catalogue, ws
+from app.api import rooms, ws
+from app.catalogue_client import CatalogueClient
 from app.services.rooms import RoomService
 from app.storage.memory import InMemoryRoomStore
 from app.storage.mongo import MongoRoomStore
@@ -21,7 +21,10 @@ def create_store(mongo_url: str | None) -> InMemoryRoomStore | MongoRoomStore:
     return InMemoryRoomStore()
 
 
-def create_app() -> FastAPI:
+def create_app(catalogue=None) -> FastAPI:
+    # catalogue: tests pass a fake one, so they don't need catalogue-service
+    if catalogue is None:
+        catalogue = CatalogueClient(os.environ.get("CATALOGUE_URL", "http://127.0.0.1:8001"))
     mongo_url = os.environ.get("MONGO_URL")
     manager = ConnectionManager()
 
@@ -38,15 +41,13 @@ def create_app() -> FastAPI:
 
     app = FastAPI(title="Listening Rooms", lifespan=lifespan)
     app.state.connection_manager = manager
-    app.mount("/audio", StaticFiles(directory="audio"), name="audio")
 
     # Build the layers bottom-up: storage -> service. The API layer reads
     # the service from app.state (see get_room_service in api/rooms.py).
-    app.state.room_service = RoomService(create_store(mongo_url))
+    app.state.room_service = RoomService(create_store(mongo_url), catalogue)
 
     app.include_router(rooms.router)
     app.include_router(ws.router)
-    app.include_router(catalogue.router)
 
     @app.get("/")
     def hello() -> dict:

@@ -5,10 +5,11 @@ call the service, and translate the result (or error) into an HTTP response.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.models import Room, Playback
-from app.services.rooms import RoomNotFound, RoomService, UsernameTaken, TrackNotFound, NoTracksInQueue, NotInRoom
+from app.services.rooms import RoomNotFound, RoomService, UsernameTaken, TrackNotFound, NoTracksInQueue, NotInRoom, CatalogueUnavailable
 from app.realtime.connections import ConnectionManager
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
@@ -109,11 +110,14 @@ async def add_to_queue(
     manager: ConnectionManager = Depends(get_connection_manager)
     ) -> RoomResponse:
     try:
-        room = service.add_to_queue(code, track_id.track_id)
+        # In another thread: waiting for the catalogue must not block the other rooms
+        room = await run_in_threadpool(service.add_to_queue, code, track_id.track_id)
     except RoomNotFound:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Room not found")
     except TrackNotFound:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Track not found")
+    except CatalogueUnavailable:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The catalogue is not available")
     await notify_room(manager, room)
     return RoomResponse.from_room(room)
 

@@ -1,14 +1,32 @@
-# DS Listening Rooms
+# Listen Together: Microservices
 
-A distributed web application where multiple users listen to music together in shared virtual rooms.
-Built as a project for the Distributed Systems course (University of Bologna).
+A web application where multiple users listen to music together in shared virtual rooms.
+Built as a project for the Software Architecture and Platforms course (University of Bologna).
+
+> **Extended version.** This repository starts from
+> [listen-together](https://github.com/elzemaltun/listen-together), my Distributed Systems project, and
+> keeps its history. Everything up to commit `22dd546` belongs to that project; the commits after it are
+> the work for Software Architecture and Platforms.
 
 Users create or join rooms with a room code, browse a small catalogue of tracks, manage a shared queue,
 vote to skip, and control playback together. Several backend instances run at the same time, and users
 connected to different instances still see the same room state in real time.
 
-The focus is on distributed communication, shared-state management, consistency, and fault tolerance,
-not on building a full music streaming service.
+The Distributed Systems version focused on communication, shared state, consistency and fault tolerance.
+This version focuses on the **software architecture**: how the system is analysed, split into services,
+tested, observed and deployed.
+
+## Architecture work
+
+The code is currently still the single layered backend of the Distributed Systems version. Planned:
+
+- [ ] Domain analysis with DDD: user stories, ubiquitous language, bounded contexts
+- [ ] Three microservices (rooms, music catalogue, live updates) behind an API gateway
+- [ ] Hexagonal architecture for the rooms service
+- [ ] Health checks and metrics, used to verify quality attribute scenarios
+- [ ] Tests at different levels (unit, integration, component, end-to-end)
+- [ ] Deployment of all services with Docker Compose
+- [ ] Documentation from analysis to deployment, including the main architectural decisions
 
 ## Tech stack
 
@@ -191,8 +209,8 @@ Open http://localhost:8080 (API docs: http://localhost:8080/docs). `Ctrl+C` here
 | `docker compose down` | Stop and remove the containers. Rooms stay (they are in a Docker volume) |
 | `docker compose down -v` | Same, and also delete the MongoDB data (clean start) |
 | `docker compose up -d mongo` | Start only MongoDB, in the background (for dev mode or the Mongo tests) |
-| `docker stop listen-together-backend-2` | Stop one backend, to simulate a crash (names: `docker compose ps`) |
-| `docker start listen-together-backend-2` | Start it again |
+| `docker stop listen-together-microservices-backend-2` | Stop one backend, to simulate a crash (names: `docker compose ps`) |
+| `docker start listen-together-microservices-backend-2` | Start it again |
 
 After `docker compose down`, start again in terminal 1 with `docker compose up`.
 
@@ -254,6 +272,6 @@ Work in progress. One or more backends; rooms in MongoDB (Docker) or in memory. 
 - **Fixed catalogue:** tracks are a Python list in `storage/catalogue.py`.
 - **Server owns playback state:** clients send actions (play, pause, skip), never positions, so there is one source of truth.
 - **No authentication:** anyone with the room code can change the room.
-- **Layered backend:** api / services / storage; clean or hexagonal architecture was considered too heavy for this size.
+- **Layered backend (inherited):** api / services / storage. The Distributed Systems version considered hexagonal architecture too heavy for its size; here the rooms service will move to it, because it becomes a separate service with its own domain logic.
 - **Optimistic concurrency (version number) instead of locks:** conflicts are rare, so backends never wait for each other; a rejected save is retried (up to 5 times).
 - **MongoDB as the message bus:** backends never talk to each other; each one listens to MongoDB change streams and pushes changes to its own tabs, so backends stay stateless.

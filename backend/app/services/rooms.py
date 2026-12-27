@@ -8,7 +8,6 @@ import string
 import time
 
 from app.models import Playback, Room, VersionConflict
-from app.storage.catalogue import get_tracks
 
 CODE_ALPHABET = string.ascii_uppercase + string.digits
 CODE_LENGTH = 6
@@ -24,6 +23,10 @@ class UsernameTaken(Exception):
 
 
 class TrackNotFound(Exception):
+    pass
+
+
+class CatalogueUnavailable(Exception):
     pass
 
 
@@ -47,9 +50,11 @@ def retry_on_conflict(method):
         return wrapper
 
 class RoomService:
-    def __init__(self, store) -> None:
+    def __init__(self, store, catalogue) -> None:
         # store: any object with get(), save() and exists(), e.g. InMemoryRoomStore or MongoRoomStore
         self._store = store
+        # catalogue: any object with has_track(), e.g. CatalogueClient
+        self._catalogue = catalogue
 
     def create_room(self, username: str) -> Room:
         code = self._new_code()
@@ -75,7 +80,7 @@ class RoomService:
     @retry_on_conflict
     def add_to_queue(self, code: str, track_id: str) -> Room:
         room = self.get_room(code)
-        if not any(track.id == track_id for track in get_tracks()):
+        if not self._catalogue.has_track(track_id):
             raise TrackNotFound(track_id)
         room.queue.append(track_id)
         self._store.save(room)

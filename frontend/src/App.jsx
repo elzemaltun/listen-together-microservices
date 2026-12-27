@@ -106,12 +106,14 @@ export default function App() {
       headers: {"Content-Type": "application/json"},
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (response.ok){
-      // for responses that are not ok, keep the curent room instead of breaking the page
-      setRoom(await response.json());
-    } else {
-      console.error("Failed to send request:", path, response.status, await response.json());
+    const data = await response.json();
+    if (!response.ok) {
+      // keep the current room and show what went wrong
+      setError(data.detail);
+      return;
     }
+    setError(null);
+    setRoom(data);
   }
 
   const actions = {
@@ -139,6 +141,7 @@ export default function App() {
       catalogue={catalogue}
       me={me}
       connected={connected}
+      error={error}
       actions={actions}
     />
   );

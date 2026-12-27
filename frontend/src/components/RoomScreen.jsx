@@ -6,7 +6,7 @@ import RoomHeader from "./RoomHeader.jsx";
 import AudioPlayer from "./AudioPlayer.jsx";
 
 // The room page: puts the header, library, queue and player together.
-export default function RoomScreen({ room, catalogue, me, connected, position, actions }) {
+export default function RoomScreen({ room, catalogue, me, connected, error, position, actions }) {
   const tracksById = Object.fromEntries(catalogue.map((track) => [track.id, track]));
   const current = tracksById[room.playback.track_id];
 
@@ -31,6 +31,8 @@ export default function RoomScreen({ room, catalogue, me, connected, position, a
         playback={room.playback}
         onEnded={actions.trackEnded}
       />
+
+      {error && <p className="error" role="alert">{error}</p>}
 
       <main className="room-grid">
         <Library tracks={catalogue} currentTrackId={room.playback.track_id} onAdd={actions.addToQueue} />

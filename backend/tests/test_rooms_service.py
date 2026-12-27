@@ -5,11 +5,12 @@ import time
 
 from app.services.rooms import RoomNotFound, RoomService, TrackNotFound, UsernameTaken, NoTracksInQueue
 from app.storage.memory import InMemoryRoomStore
+from tests.fakes import FakeCatalogue
 
 
 @pytest.fixture
 def service() -> RoomService:
-    return RoomService(InMemoryRoomStore())
+    return RoomService(InMemoryRoomStore(), FakeCatalogue())
 
 
 def test_create_room_makes_creator_host_and_participant(service):
