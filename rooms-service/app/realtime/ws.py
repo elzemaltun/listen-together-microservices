@@ -5,8 +5,8 @@ to receive real-time updates about rooms and playback.
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from app.api.rooms import RoomResponse
-from app.services.rooms import RoomNotFound
+from app.infrastructure.rooms import RoomResponse
+from app.application.rooms import RoomNotFound
 
 router = APIRouter()
 

@@ -6,11 +6,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import rooms, ws
-from app.catalogue_client import CatalogueClient
-from app.services.rooms import RoomService
-from app.storage.memory import InMemoryRoomStore
-from app.storage.mongo import MongoRoomStore
+from app.infrastructure import rooms
+from app.realtime import ws
+from app.infrastructure.catalogue_client import CatalogueClient
+from app.application.rooms import RoomService
+from app.infrastructure.memory import InMemoryRoomStore
+from app.infrastructure.mongo import MongoRoomStore
 from app.realtime.connections import ConnectionManager
 from app.realtime.changes import push_room_changes
 
@@ -43,7 +44,7 @@ def create_app(catalogue=None) -> FastAPI:
     app.state.connection_manager = manager
 
     # Build the layers bottom-up: storage -> service. The API layer reads
-    # the service from app.state (see get_room_service in api/rooms.py).
+    # the service from app.state (see get_room_service in infrastructure/rooms.py).
     app.state.room_service = RoomService(create_store(mongo_url), catalogue)
 
     app.include_router(rooms.router)

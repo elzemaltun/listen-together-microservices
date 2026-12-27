@@ -24,7 +24,7 @@ services:
 
   # Python API (REST + WebSocket). Uses MongoDB because MONGO_URL is set.
   backend:
-    build: ./backend
+    build: ./rooms-service
     environment:
       MONGO_URL: mongodb://mongo:27017/?directConnection=true
       CATALOGUE_URL: http://catalogue:8001

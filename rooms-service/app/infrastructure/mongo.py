@@ -8,10 +8,12 @@ from dataclasses import asdict
 
 from pymongo import MongoClient
 
-from app.models import Playback, Room, VersionConflict
+from app.domain.room import Playback, Room
+from app.application.rooms import VersionConflict
+from app.application.ports import RoomStore
 
 
-class MongoRoomStore:
+class MongoRoomStore(RoomStore):
     def __init__(self, url: str, database: str = "listen_together") -> None:
         # Fail after 5 s instead of the default 30 s if MongoDB is not reachable
         self._client = MongoClient(url, serverSelectionTimeoutMS=5000)

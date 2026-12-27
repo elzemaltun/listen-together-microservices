@@ -6,8 +6,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from app.catalogue_client import CatalogueClient
-from app.services.rooms import CatalogueUnavailable
+from app.infrastructure.catalogue_client import CatalogueClient
+from app.application.rooms import CatalogueUnavailable
 
 
 class TinyCatalogue(BaseHTTPRequestHandler):

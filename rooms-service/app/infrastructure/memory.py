@@ -2,10 +2,10 @@
 
 Everything is lost when the server stops."""
 
-from app.models import Room
+from app.domain.room import Room
+from app.application.ports import RoomStore
 
-
-class InMemoryRoomStore:
+class InMemoryRoomStore(RoomStore):
     def __init__(self) -> None:
         self._rooms: dict[str, Room] = {}
 

@@ -295,7 +295,10 @@ Work in progress. One or more backends; rooms in MongoDB (Docker) or in memory. 
 
 ## Known issues
 
+- **Pressing play while a song is playing:** the song moves back to the last saved position, because `play` saves a new time without updating the position. The page shows a pause button then, so it happens only when two people press play at the same moment, or through the API.
+- **Skip vote with nothing playing:** if more than half vote, the first song is taken out of the queue. The page disables the vote button then, so it happens only through the API.
 - **Removing a duplicated song:** `remove_from_queue` removes the first copy of a track, not necessarily the one the user chose. Fix: remove by queue position instead of track id.
+- **Clock differences:** the song position is calculated with each device's own clock, so a wrong clock gives a wrong position.
 - **Rooms are lost on restart (in-memory mode only):** without `MONGO_URL` rooms live in memory. With MongoDB they are kept.
 - **Database calls block briefly:** the service uses the synchronous PyMongo driver inside async endpoints, so each MongoDB call pauses the server for about a millisecond. Fine at this scale; fix: the async driver.
 - **No song titles after a refresh while the catalogue is down:** the page loads the song list only when it opens. The room itself still works; refresh again when the catalogue is back.

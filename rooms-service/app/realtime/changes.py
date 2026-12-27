@@ -5,9 +5,9 @@ Every backend runs this listener, so a change made through ANY backend reaches E
 
 from pymongo import AsyncMongoClient
 
-from app.api.rooms import room_message
+from app.infrastructure.rooms import room_message
 from app.realtime.connections import ConnectionManager
-from app.storage.mongo import to_room
+from app.infrastructure.mongo import to_room
 
 
 async def push_room_changes(url: str, manager: ConnectionManager, database: str = "listen_together") -> None:

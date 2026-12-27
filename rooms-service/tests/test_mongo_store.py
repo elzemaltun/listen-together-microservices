@@ -10,9 +10,9 @@ import pytest
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
-from app.models import Playback, Room, VersionConflict
-from app.services.rooms import RoomService
-from app.storage.mongo import MongoRoomStore
+from app.domain.room import Playback, Room
+from app.application.rooms import RoomService, VersionConflict
+from app.infrastructure.mongo import MongoRoomStore
 from app.realtime.changes import push_room_changes
 from tests.fakes import FakeCatalogue
 

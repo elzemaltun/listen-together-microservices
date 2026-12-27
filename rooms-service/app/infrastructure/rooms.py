@@ -8,8 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from app.models import Room, Playback
-from app.services.rooms import RoomNotFound, RoomService, UsernameTaken, TrackNotFound, NoTracksInQueue, NotInRoom, CatalogueUnavailable
+from app.domain.room import NoTracksInQueue, NotInRoom, Playback, Room, TrackNotFound, UsernameTaken
+from app.application.rooms import CatalogueUnavailable, RoomNotFound, RoomService
 from app.realtime.connections import ConnectionManager
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])

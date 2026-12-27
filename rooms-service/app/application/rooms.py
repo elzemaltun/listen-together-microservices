@@ -1,13 +1,13 @@
-"""Service layer: the rules for creating and joining rooms.
+"""Service layer: one method per action. Loads the room, lets the room apply its own rules, saves it.
 
 This file knows nothing about HTTP or about how rooms are stored.
 """
 
 import secrets
 import string
-import time
 
-from app.models import Playback, Room, VersionConflict
+from app.domain.room import Room, TrackNotFound
+from app.application.ports import RoomStore, Catalogue
 
 CODE_ALPHABET = string.ascii_uppercase + string.digits
 CODE_LENGTH = 6
@@ -18,24 +18,14 @@ class RoomNotFound(Exception):
     pass
 
 
-class UsernameTaken(Exception):
-    pass
-
-
-class TrackNotFound(Exception):
-    pass
-
-
 class CatalogueUnavailable(Exception):
     pass
 
 
-class NoTracksInQueue(Exception):
-    pass
+class VersionConflict(Exception):
+    # docstring is not a comment, the text below can be seen by python
+    """Raised by a store when someone else saved the room after we read it."""
 
-
-class NotInRoom(Exception):
-    pass
 
 def retry_on_conflict(method):
         # custom decorator
@@ -50,10 +40,8 @@ def retry_on_conflict(method):
         return wrapper
 
 class RoomService:
-    def __init__(self, store, catalogue) -> None:
-        # store: any object with get(), save() and exists(), e.g. InMemoryRoomStore or MongoRoomStore
+    def __init__(self, store: RoomStore, catalogue: Catalogue) -> None:
         self._store = store
-        # catalogue: any object with has_track(), e.g. CatalogueClient
         self._catalogue = catalogue
 
     def create_room(self, username: str) -> Room:
@@ -65,9 +53,7 @@ class RoomService:
     @retry_on_conflict
     def join_room(self, code: str, username: str) -> Room:
         room = self.get_room(code)
-        if username in room.participants:
-            raise UsernameTaken(username)
-        room.participants.append(username)
+        room.join(username)
         self._store.save(room)
         return room
 
@@ -82,16 +68,14 @@ class RoomService:
         room = self.get_room(code)
         if not self._catalogue.has_track(track_id):
             raise TrackNotFound(track_id)
-        room.queue.append(track_id)
+        room.add_track(track_id)
         self._store.save(room)
         return room
 
     @retry_on_conflict
     def remove_from_queue(self, code: str, track_id: str) -> Room:
         room = self.get_room(code)
-        if track_id not in room.queue:
-            raise TrackNotFound(track_id)
-        room.queue.remove(track_id)
+        room.remove_track(track_id)
         self._store.save(room)
         return room
 
@@ -104,61 +88,35 @@ class RoomService:
     @retry_on_conflict
     def play(self, code: str) -> Room:
         room = self.get_room(code)
-        if room.playback.track_id is None:
-            self._start_next_track(room)
-            if room.playback.track_id is None:
-                # No tracks in queue
-                raise NoTracksInQueue()
-        room.playback.is_playing = True
-        room.playback.updated_at = time.time()
+        room.play()
         self._store.save(room)
         return room
 
     @retry_on_conflict
     def pause(self, code: str) -> Room:
         room = self.get_room(code)
-        if room.playback.is_playing == True:
-            room.playback.position += time.time() - room.playback.updated_at
-            room.playback.is_playing = False
-            room.playback.updated_at = time.time()
+        room.pause()
         self._store.save(room)
         return room
 
     @retry_on_conflict
     def skip(self, code: str) -> Room:
         room = self.get_room(code)
-        self._start_next_track(room)
+        room.skip()
         self._store.save(room)
         return room
 
     @retry_on_conflict
     def vote_skip(self, code: str, username: str) -> Room:
         room = self.get_room(code)
-        if username not in room.participants:
-            raise NotInRoom(username)
-        if username not in room.votes_to_skip:
-            room.votes_to_skip.append(username)
-        if len(room.votes_to_skip) >= (len(room.participants) // 2) + 1:
-            self._start_next_track(room)
+        room.vote_skip(username)
         self._store.save(room)
         return room
 
     @retry_on_conflict
     def track_ended(self, code: str, track_id: str, updated_at: float) -> Room:
         room = self.get_room(code)
-        playback = room.playback
-        # every tab reports when a song ends but we only need the first report
-        # once we moved to the next track, track_id and updated_at changes
-        if playback.is_playing and playback.track_id == track_id and playback.updated_at == updated_at:
-            self._start_next_track(room)
+        if room.is_current(track_id, updated_at):
+            room.skip()
             self._store.save(room)
         return room
-
-    def _start_next_track(self, room: Room) -> None:
-        room.votes_to_skip.clear()
-        if not room.queue:
-            room.playback = Playback()
-            return
-        room.playback.track_id = room.queue.pop(0)
-        room.playback.position = 0.0
-        room.playback.updated_at = time.time()

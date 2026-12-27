@@ -29,3 +29,28 @@ playback paused, skip vote cast, track skipped, track ended.
 
 Each part becomes one microservice. We did not make a separate voting service, because it would need the queue
 and the playback for every skip.
+
+## 2. Design
+
+**The rooms service** uses the hexagonal architecture (ports and adapters). The rules of a room are in the middle and know
+nothing about HTTP, databases or other services. A *port* says what goes in or out of the application. An *adapter*
+connects a port to a real technology.
+
+```
+Browser --> REST API --> [ RoomService methods ] --> Room (the rules)
+            adapter          port (in)
+                                 |
+                                 +--> [ get, save, exists ] <-- MongoDB, memory
+                                 |        port (out)            adapters
+                                 |
+                                 +--> [ has_track ] <-- catalogue client, fake catalogue (tests)
+                                          port (out)    adapters
+```
+
+| Port | Direction | What it is for |
+|---|---|---|
+| Methods of `RoomService` | in | What others can ask: create a room, join, add a track, play, vote |
+| `get`, `save`, `exists` | out | A place to keep the rooms |
+| `has_track` | out | Someone who knows whether a track exists |
+
+An adapter can be replaced without changing the rules. For example, the tests keep the rooms in memory instead of MongoDB.

@@ -4,12 +4,13 @@ from urllib.parse import quote
 
 import httpx
 
-from app.services.rooms import CatalogueUnavailable
+from app.application.rooms import CatalogueUnavailable
+from app.application.ports import Catalogue
 
 TIMEOUT = 1.0  # seconds to connect, and again to wait for the answer: about 2 s at most
 
 
-class CatalogueClient:
+class CatalogueClient(Catalogue):
     def __init__(self, url: str) -> None:
         self._http = httpx.Client(base_url=url, timeout=TIMEOUT)
 
