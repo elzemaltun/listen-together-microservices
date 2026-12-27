@@ -18,22 +18,28 @@ services:
       timeout: 10s
       retries: 20
 
+  # Catalogue service: the song list and the MP3 files.
+  catalogue:
+    build: ./catalogue-service
+
   # Python API (REST + WebSocket). Uses MongoDB because MONGO_URL is set.
   backend:
     build: ./backend
     environment:
       MONGO_URL: mongodb://mongo:27017/?directConnection=true
+      CATALOGUE_URL: http://catalogue:8001
     depends_on:
       mongo:
         condition: service_healthy
 
-  # nginx: serves the built React page and forwards API and WebSocket traffic to the backend.
+  # nginx: serves the built React page and forwards the browser's requests to the backend and the catalogue.
   frontend:
     build: ./frontend
     ports:
       - "8080:80"
     depends_on:
       - backend
+      - catalogue
 
 volumes:
   mongo-data:
