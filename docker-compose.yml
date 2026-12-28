@@ -23,7 +23,7 @@ services:
     build: ./catalogue-service
 
   # Python API (REST + WebSocket). Uses MongoDB because MONGO_URL is set.
-  backend:
+  rooms:
     build: ./rooms-service
     environment:
       MONGO_URL: mongodb://mongo:27017/?directConnection=true
@@ -32,13 +32,13 @@ services:
       mongo:
         condition: service_healthy
 
-  # nginx: serves the built React page and forwards the browser's requests to the backend and the catalogue.
+  # nginx: serves the built React page and forwards the browser's requests to the rooms and the catalogue.
   frontend:
     build: ./frontend
     ports:
       - "8080:80"
     depends_on:
-      - backend
+      - rooms
       - catalogue
 
 volumes:

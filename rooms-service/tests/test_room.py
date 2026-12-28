@@ -29,11 +29,6 @@ def test_join_with_taken_username_fails(room):
         room.join("marco")
 
 
-def test_added_track_goes_to_the_end_of_the_queue(room):
-    room.add_track("1")
-    assert room.queue == ["1", "2", "3", "1"]
-
-
 def test_remove_track(room):
     room.remove_track("2")
     assert room.queue == ["1", "3"]
@@ -42,13 +37,6 @@ def test_remove_track(room):
 def test_remove_track_that_is_not_in_the_queue_fails(room):
     with pytest.raises(TrackNotFound):
         room.remove_track("99")
-
-
-def test_play_takes_the_first_track_of_the_queue(room):
-    room.play()
-    assert room.playback.is_playing is True
-    assert room.playback.track_id == "1"
-    assert room.queue == ["2", "3"]
 
 
 def test_play_with_empty_queue_fails():

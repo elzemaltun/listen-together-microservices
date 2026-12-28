@@ -22,10 +22,11 @@ export default function App() {
     if (!saved) return;                                  // first visit: show the join page
     const session = JSON.parse(saved);
     const response = await fetch(`/rooms/${session.code}`);   // GET, not join (join would give 409)
-    if (!response.ok) {                                  // room is gone (server restarted)
+    if (response.status === 404) {                                  // room is gone
       sessionStorage.removeItem("session");
       return;
     }
+    if (!response.ok) return; // the service is down but keep the session
     setMe(session.me);
     setRoom(await response.json());
   }
