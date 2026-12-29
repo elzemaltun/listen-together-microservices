@@ -28,9 +28,13 @@ services:
     environment:
       MONGO_URL: mongodb://mongo:27017/?directConnection=true
       CATALOGUE_URL: http://catalogue:8001
+      REALTIME_URL: http://realtime:8002
     depends_on:
       mongo:
         condition: service_healthy
+
+  realtime:
+    build: ./realtime-service
 
   # nginx: serves the built React page and forwards the browser's requests to the rooms and the catalogue.
   frontend:

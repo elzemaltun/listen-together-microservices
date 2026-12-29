@@ -40,8 +40,12 @@ export default function App() {
     let ws; // the current connection (a new one after every reconnect)
     let retryTimer; // the waiting "try again" timer
     function connect() {
-      ws = new WebSocket(`ws://${window.location.host}/rooms/${roomCode}/ws`);
-      ws.onopen = () => setConnected(true);
+      ws = new WebSocket(`ws://${window.location.host}/live/${roomCode}`);
+      ws.onopen = async () => {
+        setConnected(true);
+        const response = await fetch('/rooms/${roomCode}');
+        if (response.ok) setRoom(await response.json());
+      };
       ws.onclose = () => {
         setConnected(false);
         retryTimer = setTimeout(connect, 1000); // connection lost: try again in 1s
